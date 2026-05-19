@@ -1,7 +1,4 @@
-/** biome-ignore-all lint/correctness/noNestedComponentDefinitions: <'explanation'> */
-/** biome-ignore-all lint/correctness/useExhaustiveDependencies: <''explanation''> */
-import type React from 'react';
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -11,46 +8,63 @@ import Animated, {
 	withSpring,
 	withTiming,
 } from 'react-native-reanimated';
-import { Toasts } from './Toasts';
+import { ToastComponent } from './Toasts';
+import { DEFAULT_CONFIG, type ShowToastOptions, type Toast, type ToastConfig } from './types';
 
-export type Toast = { id: string; message: string, type: 'error' | 'info' | 'success' };
 export type ReceiverRef = React.MutableRefObject<((toast: Toast) => void) | null>;
 
-interface ToastContextType {
-	showToast: ({ message, type }: { message: string, type: 'error' | 'info' | 'success' }) => void;
+export interface ToastContextType {
+	showToast: (options: ShowToastOptions) => string;
 	registerReceiver: (ref: ReceiverRef) => void;
-	unregisterReceiver: () => void;
+	unregisterReceiver: (ref?: ReceiverRef) => void;
+	config?: ToastConfig;
 }
 
 export const ToastContext = createContext<ToastContextType>({
-	showToast: () => { },
+	showToast: () => '',
 	registerReceiver: () => { },
 	unregisterReceiver: () => { },
 });
 
-interface ToastProviderProps {
+export interface ToastProviderProps {
 	children: ReactNode;
+	config?: ToastConfig;
 }
 
-export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
+export const ToastProvider: React.FC<ToastProviderProps> = ({ children, config }) => {
 	const [toasts, setToasts] = useState<Toast[]>([]);
-	const receiverRef = useRef<ReceiverRef | null>(null);
+	const receiverRefs = useRef<ReceiverRef[]>([]);
 
-	const showToast = ({ message, type }: { message: string, type: 'error' | 'info' | 'success' }) => {
-		const toast: Toast = { id: Math.random().toString(), message, type: type, };
-		if (receiverRef.current?.current) {
-			receiverRef.current.current(toast);
+	const showToast = ({ id, message, type = 'info', duration, data }: ShowToastOptions) => {
+		const toast: Toast = {
+			id: id || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+			message,
+			type,
+			duration,
+			data,
+		};
+
+		const activeReceiver = receiverRefs.current[receiverRefs.current.length - 1];
+		if (activeReceiver?.current) {
+			activeReceiver.current(toast);
 		} else {
 			setToasts((prev) => [...prev, toast]);
 		}
+
+		return toast.id;
 	};
 
 	const registerReceiver = (ref: ReceiverRef) => {
-		receiverRef.current = ref;
+		receiverRefs.current = [...receiverRefs.current.filter((receiver) => receiver !== ref), ref];
 	};
 
-	const unregisterReceiver = () => {
-		receiverRef.current = null;
+	const unregisterReceiver = (ref?: ReceiverRef) => {
+		if (!ref) {
+			receiverRefs.current = receiverRefs.current.slice(0, -1);
+			return;
+		}
+
+		receiverRefs.current = receiverRefs.current.filter((receiver) => receiver !== ref);
 	};
 
 	const removeToast = (id: string) => {
@@ -68,7 +82,11 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
 		}, []);
 
 		useEffect(() => {
-			const timer = setTimeout(() => dismiss(), 3000);
+			const duration =
+				toast.duration ?? config?.[toast.type]?.duration ?? config?.duration ?? DEFAULT_CONFIG.duration ?? 3000;
+			if (duration === 0) return;
+
+			const timer = setTimeout(() => dismiss(), duration);
 			return () => clearTimeout(timer);
 		}, []);
 
@@ -82,7 +100,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
 			opacity: opacity.value,
 		}));
 
-		const panGesture = Gesture.Pan().onUpdate((e) => {
+		const panGesture = Gesture.Pan().onUpdate((e: { translationX: number }) => {
 			if (e.translationX > 50 || e.translationX < -50) {
 				dismiss();
 			}
@@ -94,34 +112,34 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
 					style={[
 						animatedStyle,
 						{
-
-							padding: 12,
-							borderRadius: 8,
 							marginVertical: 4,
 							minWidth: 200,
+							alignItems: 'center',
 						},
+						config?.toastWrapperStyle,
 					]}
 				>
-					{toast.type === 'error' && Toasts.error(toast.message)}
-					{toast.type === 'success' && Toasts.success(toast.message)}
-
+					<ToastComponent toast={toast} dismiss={dismiss} config={config} />
 				</Animated.View>
 			</GestureDetector>
 		);
 	};
 
 	return (
-		<ToastContext.Provider value={{ showToast, registerReceiver, unregisterReceiver }}>
+		<ToastContext.Provider value={{ showToast, registerReceiver, unregisterReceiver, config }}>
 			{children}
 			<View
-				style={{
-					position: 'absolute',
-					top: 50,
-					left: 0,
-					right: 0,
-					alignItems: 'center',
-					zIndex: 999,
-				}}
+				style={[
+					{
+						position: 'absolute',
+						top: config?.topOffset ?? DEFAULT_CONFIG.topOffset,
+						left: 0,
+						right: 0,
+						alignItems: 'center',
+						zIndex: 999,
+					},
+					config?.overlayStyle,
+				]}
 				pointerEvents="box-none"
 			>
 				{toasts.map((t) => (

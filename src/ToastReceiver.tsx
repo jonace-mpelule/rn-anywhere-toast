@@ -1,21 +1,19 @@
-/** biome-ignore-all lint/correctness/useExhaustiveDependencies: <explanation> */
-/** biome-ignore-all lint/correctness/noNestedComponentDefinitions: <explanation> */
-import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-    runOnJS,
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-    withTiming,
+	runOnJS,
+	useAnimatedStyle,
+	useSharedValue,
+	withSpring,
+	withTiming,
 } from 'react-native-reanimated';
-import { type Toast, useToast } from './ToastContext';
-import { Toasts } from './Toasts';
+import { useToast } from './ToastContext';
+import { ToastComponent } from './Toasts';
+import { DEFAULT_CONFIG, type Toast } from './types';
 
 export const ToastReceiver: React.FC = () => {
-	const { registerReceiver, unregisterReceiver } = useToast();
+	const { registerReceiver, unregisterReceiver, config } = useToast();
 	const [toasts, setToasts] = useState<Toast[]>([]);
 	const receiverRef = useRef<((toast: Toast) => void) | null>(null);
 
@@ -25,7 +23,7 @@ export const ToastReceiver: React.FC = () => {
 
 	useEffect(() => {
 		registerReceiver(receiverRef);
-		return () => unregisterReceiver();
+		return () => unregisterReceiver(receiverRef);
 	}, []);
 
 	const removeToast = (id: string) => {
@@ -43,7 +41,11 @@ export const ToastReceiver: React.FC = () => {
 		}, []);
 
 		useEffect(() => {
-			const timer = setTimeout(() => dismiss(), 3000);
+			const duration =
+				toast.duration ?? config?.[toast.type]?.duration ?? config?.duration ?? DEFAULT_CONFIG.duration ?? 3000;
+			if (duration === 0) return;
+
+			const timer = setTimeout(() => dismiss(), duration);
 			return () => clearTimeout(timer);
 		}, []);
 
@@ -65,9 +67,8 @@ export const ToastReceiver: React.FC = () => {
 
 		return (
 			<GestureDetector gesture={panGesture}>
-				<Animated.View style={animatedStyle}>
-					{toast.type === 'error' && Toasts.error(toast.message)}
-
+				<Animated.View style={[animatedStyle, { alignItems: 'center' }, config?.toastWrapperStyle]}>
+					<ToastComponent toast={toast} dismiss={dismiss} config={config} />
 				</Animated.View>
 			</GestureDetector>
 		);
@@ -75,14 +76,17 @@ export const ToastReceiver: React.FC = () => {
 
 	return (
 		<View
-			style={{
-				position: 'absolute',
-				top: 50,
-				left: 0,
-				right: 0,
-				alignItems: 'center',
-				zIndex: 999,
-			}}
+			style={[
+				{
+					position: 'absolute',
+					top: config?.topOffset ?? DEFAULT_CONFIG.topOffset,
+					left: 0,
+					right: 0,
+					alignItems: 'center',
+					zIndex: 999,
+				},
+				config?.overlayStyle,
+			]}
 			pointerEvents="box-none"
 		>
 			{toasts.map((t) => (

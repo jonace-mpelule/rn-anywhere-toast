@@ -1,5 +1,9 @@
 example
+example-app
 node_modules
 lib
 .git
 .DS_Store
+.cursor
+.github
+.vscode

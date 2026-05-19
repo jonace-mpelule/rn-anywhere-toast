@@ -1,11 +1,11 @@
 {
   "name": "rn-anywhere-toast",
   "version": "0.1.0",
-  "description": "A React Native toast package",
+  "description": "React Native Customizable Toasts That Works With Modals! Well Anywhere Really. ",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
-  "react-native": "src/index.tsx",
+  "react-native": "dist/index.js",
   "source": "src/index.tsx",
   "files": [
     "src",
@@ -19,29 +19,37 @@
     "!ios/build",
     "!**/__tests__",
     "!**/__fixtures__",
-    "!**/__mocks__"
+    "!**/__mocks__",
+    "!example-app"
   ],
   "scripts": {
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "clean": "del-cli dist",
-    "build": "tsup",
-    "prepare": "tsup",
-    "release": "release-it"
+    "build": "bunx tsup",
+    "prepare": "npm run build",
+    "release": "release-it",
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "react-native",
-    "ios",
-    "android"
+    "expo",
+    "toast",
+    "notification",
+    "snackbar",
+    "react-native-toast",
+    "expo-toast",
+    "android",
+    "ios"
   ],
-  "repository": "https://github.com/user/rn-anywhere-toast",
-  "author": "Your Name <your.email@example.com> (https://github.com/user)",
+  "repository": "https://github.com/jonace-mpelule/rn-anywhere-toast",
+  "author": "Jonace Mpelule <me@jonacempelule.com> (https://github.com/jonace-mpelule)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/user/rn-anywhere-toast/issues"
+    "url": "https://github.com/jonace-mpelule/rn-anywhere-toast/issues"
   },
-  "homepage": "https://github.com/user/rn-anywhere-toast#readme",
+  "homepage": "https://github.com/jonace-mpelule/rn-anywhere-toast#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
@@ -49,14 +57,22 @@
     "@types/react": "^18.2.0",
     "@types/react-native": "^0.73.0",
     "del-cli": "^5.1.0",
+    "lucide-react-native": "^0.555.0",
     "react": "18.2.0",
     "react-native": "0.73.0",
+    "react-native-gesture-handler": "^2.29.1",
+    "react-native-reanimated": "^4.1.5",
+    "react-native-svg": "^15.15.0",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0"
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": "*"
+    "react-native": "*",
+    "lucide-react-native": "*",
+    "react-native-gesture-handler": "*",
+    "react-native-reanimated": "*",
+    "react-native-svg": "*"
   },
   "eslintIgnore": [
     "node_modules/",
